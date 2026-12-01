@@ -181,6 +181,13 @@ const VARIANT_RTE_MARKS = {
 /** Basic format buttons allowed on FAQ's 3 answer fields (bold, italic, underline only). */
 const FAQ_ANSWER_FORMAT_MARKS = ['strong', 'em', 'underline'];
 
+// Template-specific editor sections; fields listed here render only in the group, not in the generic sections.
+const VARIANT_FIELD_GROUPS = {
+    [VARIANT_NAMES.MARQUEE]: { title: 'Marquee', fields: ['title', 'description', 'ctas'] },
+    [VARIANT_NAMES.FAQ]: { title: 'FAQs', fields: ['description', 'shortDescription', 'callout'] },
+    [VARIANT_NAMES.BANNER_BLADE]: { title: 'Sticky bar', fields: ['title', 'description', 'ctas'] },
+};
+
 class MerchCardEditor extends LitElement {
     static properties = {
         currentVariantMapping: { type: Object, attribute: false },
@@ -204,6 +211,7 @@ class MerchCardEditor extends LitElement {
         'Card header': ['title', 'mnemonics'],
         'Product description': ['description', 'subtitle'],
         'Call to action': ['ctas', 'secureLabel'],
+        ...Object.fromEntries(Object.values(VARIANT_FIELD_GROUPS).map(({ title, fields }) => [title, fields])),
         'Footer rows': ['footerRows'],
         'Custom fields': ['customFields'],
         'Callout text': ['callout'],
@@ -1024,6 +1032,7 @@ class MerchCardEditor extends LitElement {
     }
 
     shown(id) {
+        if (this.#claimed(id)) return false;
         return isSectionShown(this.supported(id), this.hasContent(id), this.addedSections.has(id));
     }
 
@@ -1521,7 +1530,9 @@ class MerchCardEditor extends LitElement {
     #renderTitleField(form) {
         return html`
             <sp-field-group class="toggle" id="title">
-                <sp-field-label for="card-title">Card title</sp-field-label>
+                <sp-field-label for="card-title"
+                    >${this.currentVariantMapping?.title?.editorLabel ?? 'Card title'}</sp-field-label
+                >
                 <rte-field
                     id="card-title"
                     inline
@@ -1535,6 +1546,152 @@ class MerchCardEditor extends LitElement {
                 ></rte-field>
                 ${this.renderFieldStatusIndicator('cardTitle')}
             </sp-field-group>
+        `;
+    }
+
+    #renderShortDescriptionField(form, variantValue) {
+        return html`
+            <sp-field-group class="toggle" id="shortDescription">
+                <sp-field-label for="shortDescription">
+                    ${this.currentVariantMapping?.shortDescription?.editorLabel ?? 'Pricing subtext'}
+                </sp-field-label>
+                <rte-field
+                    id="shortDescription"
+                    ?styling=${variantValue !== VARIANT_NAMES.FAQ}
+                    link
+                    upt-link
+                    list
+                    ?mnemonic=${variantValue !== VARIANT_NAMES.FAQ}
+                    ?icon=${variantValue !== VARIANT_NAMES.FAQ}
+                    .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
+                    data-field="shortDescription"
+                    data-field-state="${this.getFieldState('shortDescription')}"
+                    .osi=${form.osi.values[0]}
+                    .value=${form.shortDescription?.values[0] || ''}
+                    default-link-style="secondary-link"
+                    @change="${this.#handleFragmentUpdate}"
+                ></rte-field>
+                ${this.renderFieldStatusIndicator('shortDescription')}
+            </sp-field-group>
+        `;
+    }
+
+    #renderDescriptionField(form, variantValue) {
+        return html`
+            <sp-field-group class="toggle" id="description">
+                <sp-field-label for="description">
+                    ${this.currentVariantMapping?.description?.editorLabel ?? 'Product description'}
+                </sp-field-label>
+                <rte-field
+                    id="description"
+                    ?styling=${variantValue !== VARIANT_NAMES.FAQ}
+                    ?countdown=${supportsCountdown(normalizeVariantName(variantValue))}
+                    link
+                    upt-link
+                    list
+                    ?mnemonic=${variantValue !== VARIANT_NAMES.FAQ}
+                    ?divider=${variantValue !== VARIANT_NAMES.FAQ}
+                    .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
+                    .marks=${VARIANT_RTE_MARKS[this.fragment.variant]?.description?.marks}
+                    data-field="description"
+                    data-field-state="${this.getFieldState('description')}"
+                    .osi=${form.osi.values[0]}
+                    .value=${form.description.values[0] || ''}
+                    default-link-style="secondary-link"
+                    @change="${this.#handleFragmentUpdate}"
+                ></rte-field>
+                ${this.renderFieldStatusIndicator('description')}
+            </sp-field-group>
+        `;
+    }
+
+    #renderCtasFields(form, variantValue) {
+        return html`
+            <sp-field-group class="toggle" id="ctas">
+                <sp-field-label for="ctas">${this.currentVariantMapping?.ctas?.editorLabel ?? 'Primary CTA'}</sp-field-label>
+                <rte-field
+                    id="ctas"
+                    link
+                    divider="${this.fragment.variant === 'product' ? '' : nothing}"
+                    .formatMarks=${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue) ? [] : undefined}
+                    data-field="ctas"
+                    data-field-state="${this.getFieldState('ctas')}"
+                    .osi=${form.osi.values[0]}
+                    .value=${form.ctas.values[0] || ''}
+                    ?is-variation=${this.effectiveIsVariation}
+                    .parentCtas=${this.parentCtas}
+                    ?is-headless-cta=${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue)}
+                    default-link-style="${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue)
+                        ? 'secondary-link'
+                        : 'primary-outline'}"
+                    @change="${this.#handleFragmentUpdate}"
+                ></rte-field>
+                ${this.renderFieldStatusIndicator('ctas')} ${this.renderCtaKeyWarning()} ${this.renderCtaModificationWarning()}
+            </sp-field-group>
+            <sp-field-group id="secureLabel" class="toggle">
+                <secure-text-field
+                    class="settings-toggle-field"
+                    id="secure-text-field"
+                    label="Secure transaction"
+                    data-field="showSecureLabel"
+                    data-field-state="${this.isSettingVisuallyOverridden('showSecureLabel') ? 'overridden' : 'default'}"
+                    .indicatorTemplate=${this.renderSettingOverrideIndicator('showSecureLabel')}
+                    value="${this.getEffectiveSettingValue('showSecureLabel')}"
+                    @input="${this.#handleFragmentUpdate}"
+                ></secure-text-field>
+            </sp-field-group>
+        `;
+    }
+
+    #renderCalloutField(form, variantValue) {
+        return html`
+            <sp-field-group class="toggle" id="callout">
+                <sp-field-label for="callout">
+                    ${this.currentVariantMapping?.callout?.editorLabel ?? 'Callout text'}
+                </sp-field-label>
+                <rte-field
+                    id="callout"
+                    link
+                    ?icon=${variantValue !== VARIANT_NAMES.FAQ}
+                    ?list=${variantValue === VARIANT_NAMES.FAQ}
+                    ?upt-link=${variantValue === VARIANT_NAMES.FAQ}
+                    .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
+                    data-field="callout"
+                    data-field-state="${this.getFieldState('callout')}"
+                    .osi=${form.osi.values[0]}
+                    .value=${form.callout?.values[0] || ''}
+                    default-link-style="secondary-link"
+                    @change="${this.#handleFragmentUpdate}"
+                    ?readonly=${this.disabled}
+                ></rte-field>
+                ${this.renderFieldStatusIndicator('callout')}
+            </sp-field-group>
+        `;
+    }
+
+    #claimed(id) {
+        return Boolean(this.#variantGroup?.fields.includes(id));
+    }
+
+    get #variantGroup() {
+        return VARIANT_FIELD_GROUPS[this.getEffectiveFieldValue('variant')];
+    }
+
+    #renderVariantGroup(form, variantValue) {
+        const group = this.#variantGroup;
+        if (!group) return nothing;
+        const renderers = {
+            title: () => this.#renderTitleField(form),
+            description: () => this.#renderDescriptionField(form, variantValue),
+            shortDescription: () => this.#renderShortDescriptionField(form, variantValue),
+            ctas: () => this.#renderCtasFields(form, variantValue),
+            callout: () => this.#renderCalloutField(form, variantValue),
+        };
+        return html`
+            <div class="editor-section" data-section="${group.title}">
+                <div class="section-title">${group.title}</div>
+                ${group.fields.map((id) => renderers[id]())}
+            </div>
         `;
     }
 
@@ -1928,9 +2085,10 @@ class MerchCardEditor extends LitElement {
                     </sp-field-group>
                     ${this.groupedVariationTagsTemplate} ${this.promoVariationGeoTagsTemplate}
                 </div>
+                ${this.#renderVariantGroup(form, variantValue)}
                 <div class="editor-section" data-section="Card header">
                     <div class="section-title">Card header</div>
-                    ${this.#renderTitleField(form)}
+                    ${this.#claimed('title') ? nothing : this.#renderTitleField(form)}
                     <sp-field-group class="toggle" id="mnemonics">
                         <mas-multifield
                             id="mnemonics"
@@ -1990,28 +2148,7 @@ class MerchCardEditor extends LitElement {
                             @input="${this.#handleFragmentUpdate}"
                         ></mas-plan-type-field>
                     </sp-field-group>
-                    <sp-field-group class="toggle" id="shortDescription">
-                        <sp-field-label for="shortDescription">
-                            ${this.currentVariantMapping?.shortDescription?.editorLabel ?? 'Pricing subtext'}
-                        </sp-field-label>
-                        <rte-field
-                            id="shortDescription"
-                            ?styling=${variantValue !== VARIANT_NAMES.FAQ}
-                            link
-                            upt-link
-                            list
-                            ?mnemonic=${variantValue !== VARIANT_NAMES.FAQ}
-                            ?icon=${variantValue !== VARIANT_NAMES.FAQ}
-                            .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
-                            data-field="shortDescription"
-                            data-field-state="${this.getFieldState('shortDescription')}"
-                            .osi=${form.osi.values[0]}
-                            .value=${form.shortDescription?.values[0] || ''}
-                            default-link-style="secondary-link"
-                            @change="${this.#handleFragmentUpdate}"
-                        ></rte-field>
-                        ${this.renderFieldStatusIndicator('shortDescription')}
-                    </sp-field-group>
+                    ${this.#claimed('shortDescription') ? nothing : this.#renderShortDescriptionField(form, variantValue)}
                     <div class="two-column-grid">
                         <sp-field-group id="promoCode">
                             <sp-field-label for="promo-code">Promo code</sp-field-label>
@@ -2044,31 +2181,8 @@ class MerchCardEditor extends LitElement {
                     </sp-field-group>
                 </div>
                 <div class="editor-section" data-section="Product description">
-                    <div class="section-title">${variantValue === VARIANT_NAMES.FAQ ? 'Answers' : 'Product description'}</div>
-                    <sp-field-group class="toggle" id="description">
-                        <sp-field-label for="description">
-                            ${this.currentVariantMapping?.description?.editorLabel ?? 'Product description'}
-                        </sp-field-label>
-                        <rte-field
-                            id="description"
-                            ?styling=${variantValue !== VARIANT_NAMES.FAQ}
-                            ?countdown=${supportsCountdown(normalizeVariantName(variantValue))}
-                            link
-                            upt-link
-                            list
-                            ?mnemonic=${variantValue !== VARIANT_NAMES.FAQ}
-                            ?divider=${variantValue !== VARIANT_NAMES.FAQ}
-                            .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
-                            .marks=${VARIANT_RTE_MARKS[this.fragment.variant]?.description?.marks}
-                            data-field="description"
-                            data-field-state="${this.getFieldState('description')}"
-                            .osi=${form.osi.values[0]}
-                            .value=${form.description.values[0] || ''}
-                            default-link-style="secondary-link"
-                            @change="${this.#handleFragmentUpdate}"
-                        ></rte-field>
-                        ${this.renderFieldStatusIndicator('description')}
-                    </sp-field-group>
+                    <div class="section-title">Product description</div>
+                    ${this.#claimed('description') ? nothing : this.#renderDescriptionField(form, variantValue)}
                     <sp-field-group class="toggle" id="subtitle">
                         <sp-field-label for="card-subtitle">Subtitle</sp-field-label>
                         <sp-textfield
@@ -2084,40 +2198,7 @@ class MerchCardEditor extends LitElement {
                 </div>
                 <div class="editor-section" data-section="Call to action">
                     <div class="section-title">Call to action</div>
-                    <sp-field-group class="toggle" id="ctas">
-                        <sp-field-label for="ctas">Primary CTA</sp-field-label>
-                        <rte-field
-                            id="ctas"
-                            link
-                            divider="${this.fragment.variant === 'product' ? '' : nothing}"
-                            .formatMarks=${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue) ? [] : undefined}
-                            data-field="ctas"
-                            data-field-state="${this.getFieldState('ctas')}"
-                            .osi=${form.osi.values[0]}
-                            .value=${form.ctas.values[0] || ''}
-                            ?is-variation=${this.effectiveIsVariation}
-                            .parentCtas=${this.parentCtas}
-                            ?is-headless-cta=${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue)}
-                            default-link-style="${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue)
-                                ? 'secondary-link'
-                                : 'primary-outline'}"
-                            @change="${this.#handleFragmentUpdate}"
-                        ></rte-field>
-                        ${this.renderFieldStatusIndicator('ctas')} ${this.renderCtaKeyWarning()}
-                        ${this.renderCtaModificationWarning()}
-                    </sp-field-group>
-                    <sp-field-group id="secureLabel" class="toggle">
-                        <secure-text-field
-                            class="settings-toggle-field"
-                            id="secure-text-field"
-                            label="Secure transaction"
-                            data-field="showSecureLabel"
-                            data-field-state="${this.isSettingVisuallyOverridden('showSecureLabel') ? 'overridden' : 'default'}"
-                            .indicatorTemplate=${this.renderSettingOverrideIndicator('showSecureLabel')}
-                            value="${this.getEffectiveSettingValue('showSecureLabel')}"
-                            @input="${this.#handleFragmentUpdate}"
-                        ></secure-text-field>
-                    </sp-field-group>
+                    ${this.#claimed('ctas') ? nothing : this.#renderCtasFields(form, variantValue)}
                 </div>
                 <div class="editor-section" data-section="Visuals">
                     <div class="section-title">Visuals</div>
@@ -2262,28 +2343,7 @@ class MerchCardEditor extends LitElement {
                 ${this.shown('callout')
                     ? html`
                           <div class="editor-section" data-section="Callout text">
-                              ${this.#sectionHeaderTemplate('callout')}
-                              <sp-field-group class="toggle" id="callout">
-                                  <sp-field-label for="callout">
-                                      ${this.currentVariantMapping?.callout?.editorLabel ?? 'Callout text'}
-                                  </sp-field-label>
-                                  <rte-field
-                                      id="callout"
-                                      link
-                                      ?icon=${variantValue !== VARIANT_NAMES.FAQ}
-                                      ?list=${variantValue === VARIANT_NAMES.FAQ}
-                                      ?upt-link=${variantValue === VARIANT_NAMES.FAQ}
-                                      .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
-                                      data-field="callout"
-                                      data-field-state="${this.getFieldState('callout')}"
-                                      .osi=${form.osi.values[0]}
-                                      .value=${form.callout?.values[0] || ''}
-                                      default-link-style="secondary-link"
-                                      @change="${this.#handleFragmentUpdate}"
-                                      ?readonly=${this.disabled}
-                                  ></rte-field>
-                                  ${this.renderFieldStatusIndicator('callout')}
-                              </sp-field-group>
+                              ${this.#sectionHeaderTemplate('callout')} ${this.#renderCalloutField(form, variantValue)}
                           </div>
                       `
                     : nothing}

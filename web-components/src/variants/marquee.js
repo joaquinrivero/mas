@@ -13,12 +13,16 @@ export const MARQUEE_AEM_FRAGMENT_MAPPING = {
     cardName: { attribute: 'name' },
     image: { tag: 'picture', slot: 'image' },
     backgrounds: { tag: 'picture', slot: 'backgrounds' },
-    title: { tag: 'p', slot: 'heading-xs' },
-    description: { tag: 'div', slot: 'body-xs' },
+    title: { tag: 'p', slot: 'heading-xs', editorLabel: 'Marquee title' },
+    description: {
+        tag: 'div',
+        slot: 'body-xs',
+        editorLabel: 'Marquee description',
+    },
     shortDescription: { tag: 'p', slot: 'short-description' },
     callout: { tag: 'div', slot: 'callout-content' },
     prices: { tag: 'p', slot: 'prices' },
-    ctas: { slot: 'footer', size: 'm' },
+    ctas: { slot: 'footer', size: 'm', editorLabel: 'Marquee CTA' },
 };
 
 /**
