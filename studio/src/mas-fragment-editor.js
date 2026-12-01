@@ -29,7 +29,6 @@ import {
     replaceLocaleInPath,
     showToast,
     createKeyedAsyncLoader,
-    MODEL_WEB_COMPONENT_MAPPING,
     describeVariationsToDelete,
 } from './utils.js';
 import { getSpectrumVersion } from './constants/icon-library.js';
@@ -2261,7 +2260,6 @@ export default class MasFragmentEditor extends LitElement {
 
     get authorPath() {
         if (!this.fragment) return nothing;
-        const modelName = MODEL_WEB_COMPONENT_MAPPING[this.fragment.model.path] || 'fragment';
 
         if (this.fragment.model.path === COLLECTION_MODEL_PATH) {
             let fragmentParts = '';
@@ -2277,7 +2275,7 @@ export default class MasFragmentEditor extends LitElement {
                 fragmentParts = getFragmentPartsToUse(this.fragment, Store.search.value.path).fragmentParts || '';
             }
             if (!fragmentParts) return nothing;
-            return html`<p id="author-path">${modelName}: ${fragmentParts}</p>`;
+            return html`<p id="author-path">${fragmentParts}</p>`;
         }
 
         const pathParts = this.fragment.path?.split('/') || [];
@@ -2297,7 +2295,7 @@ export default class MasFragmentEditor extends LitElement {
         const buildPart = (part) => (part ? ` / ${part}` : '');
         const fragmentParts = `${surface}${buildPart(variantLabel)}${buildPart(customerSegment)}${buildPart(marketSegment)}${buildPart(productCode)}${buildPart(promotion)}`;
 
-        return html`<p id="author-path">${modelName}: ${fragmentParts}</p>`;
+        return html`<p id="author-path">${fragmentParts}</p>`;
     }
 
     // Collections and projects that reference the open card or collection; other models have none.

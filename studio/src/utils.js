@@ -236,7 +236,7 @@ function getWebComponentName(fragment) {
 export function getFragmentPartsToUse(fragment, path) {
     let fragmentParts = '';
     let title = '';
-    const surface = path?.toUpperCase();
+    const surface = path?.toUpperCase() ?? '';
     switch (fragment?.model?.path) {
         case CARD_MODEL_PATH:
             const props = {
@@ -255,16 +255,21 @@ export function getFragmentPartsToUse(fragment, path) {
                     props.variantLabel = variant.label;
                 }
             });
-            const buildPart = (part) => {
-                if (part) return ` / ${part}`;
-                return '';
-            };
-            fragmentParts = `${surface}${buildPart(props.variantLabel)}${buildPart(props.customerSegment)}${buildPart(props.marketSegment)}${buildPart(props.product_code)}${buildPart(props.promotion)}`;
+            fragmentParts = [
+                surface,
+                props.variantLabel,
+                props.customerSegment,
+                props.marketSegment,
+                props.product_code,
+                props.promotion,
+            ]
+                .filter(Boolean)
+                .join(' / ');
             title = props.cardTitle;
             break;
         case COLLECTION_MODEL_PATH:
             title = fragment?.title;
-            fragmentParts = `${surface} / ${title}`;
+            fragmentParts = [surface, title].filter(Boolean).join(' / ');
             break;
     }
     return { fragmentParts, title };
@@ -283,7 +288,7 @@ export function generateLinkToUse(fragment, path, page, failMessage) {
     }
 
     const code = `<${webComponentName}><aem-fragment fragment="${fragment?.id}" title="${title}"></aem-fragment></${webComponentName}>`;
-    const authorPath = `${webComponentName}: ${fragmentParts}`;
+    const authorPath = fragmentParts;
     const href = buildStudioFragmentHref({
         webComponentName,
         fragmentId: fragment?.id,

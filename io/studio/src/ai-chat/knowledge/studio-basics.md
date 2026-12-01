@@ -1,6 +1,6 @@
 ---
 topic: studio
-keywords: MAS, Merch at Scale, Studio, Odin, AEM, fragment, surface, locale, adobe.com, architecture, features, navigation, side nav, pages, product catalog, permissions, admin
+keywords: MAS, Merch at Scale, Studio, Odin, AEM, fragment, surface, locale, adobe.com, architecture, path, naming, features, navigation, side nav, pages, product catalog, permissions, admin
 ---
 
 # MAS Studio Basics
@@ -16,6 +16,10 @@ MAS Studio is the web application at https://mas.adobe.com/studio.html where mer
 ## Where does card content live?
 
 Cards are stored as content fragments in Odin, Adobe's internal Adobe Experience Manager (AEM) instance for structured content. All MAS content lives under the /content/dam/mas/ path, organized into folders by surface and locale. A fragment is structured data — named fields such as title, description, prices, ctas, and variant — not a rendered page; rendering happens later in the merch-card web component on the consuming page. Always create and edit MAS fragments through MAS Studio rather than directly in the AEM authoring UI, so the card structure stays valid.
+
+## How are fragment paths shown in Studio?
+
+The path Studio shows in the content table and copies into Document Authoring (DA) reads [Surface] / [Content Type] / [Customer Segment] / [Market Segment] / [Product], for example ACOM / Plans / Individual / COM / Photoshop. Every segment is separated by a slash. This mirrors the Surface-first folder layout in AEM; the AEM folders and fragment ids are not changed.
 
 ## How does a card reach adobe.com?
 
