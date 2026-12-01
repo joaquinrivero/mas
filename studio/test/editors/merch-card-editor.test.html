@@ -2008,20 +2008,19 @@
                             );
                         });
 
-                        it('keeps the Visuals heading visible when only backgroundImage or backgrounds is visible', async () => {
+                        it('keeps the Marquee heading visible when only backgroundImage or backgrounds is visible', async () => {
                             const { editor } = await setupTestEnvironment(
                                 { isVariation: false, variant: ['marquee'] },
                                 'visuals-bg',
                             );
                             await editor.toggleFields();
-                            const visualsFields = editor.constructor.SECTION_FIELDS.Visuals;
-                            expect(visualsFields).to.deep.equal(['backgrounds', 'image']);
+                            const sectionFields = editor.constructor.SECTION_FIELDS.Marquee;
                             const heading = [...editor.querySelectorAll('.section-title')].find(
-                                (h) => h.textContent.trim() === 'Visuals',
+                                (h) => h.textContent.trim() === 'Marquee',
                             );
-                            for (const visible of visualsFields) {
+                            for (const visible of ['backgrounds', 'image']) {
                                 if (!editor.querySelector(`#${visible}`)) continue;
-                                for (const id of visualsFields) {
+                                for (const id of sectionFields) {
                                     const el = editor.querySelector(`#${id}`);
                                     if (el) el.style.display = id === visible ? 'block' : 'none';
                                 }
@@ -2265,7 +2264,7 @@
                                 'section-cards-hidden',
                             );
                             await editor.toggleFields();
-                            for (const id of editor.constructor.SECTION_FIELDS.Visuals) {
+                            for (const id of editor.constructor.SECTION_FIELDS.Marquee) {
                                 const el = editor.querySelector(`#${id}`);
                                 if (el) el.style.display = 'none';
                             }
@@ -2273,19 +2272,19 @@
                             editor.querySelector('#footerRows').style.display = 'none';
                             editor.toggleSectionHeadings();
                             const card = (name) => editor.querySelector(`.editor-section[data-section="${name}"]`);
-                            for (const name of ['Visuals', 'Custom fields', 'Footer rows']) {
+                            for (const name of ['Marquee', 'Custom fields', 'Footer rows']) {
                                 expect(getComputedStyle(card(name)).display).to.equal('none');
                             }
                             for (const name of ['Card framework', 'Meta data', 'Price and Promo']) {
                                 expect(getComputedStyle(card(name)).display).to.not.equal('none');
                             }
 
-                            const visualsId = editor.constructor.SECTION_FIELDS.Visuals.find((id) =>
+                            const visualsId = editor.constructor.SECTION_FIELDS.Marquee.find((id) =>
                                 editor.querySelector(`#${id}`),
                             );
                             editor.querySelector(`#${visualsId}`).style.display = 'block';
                             editor.toggleSectionHeadings();
-                            expect(getComputedStyle(card('Visuals')).display).to.not.equal('none');
+                            expect(getComputedStyle(card('Marquee')).display).to.not.equal('none');
                         });
 
                         it('uses the Figma default labels', async () => {
