@@ -647,4 +647,66 @@ describe('locales', function () {
             }
         });
     });
+
+    describe('Geo expansion: CCD and Adobe Home markets', function () {
+        const surfaces = ['ccd', 'adobe-home'];
+        const enCountries =
+            'AM AZ BB BD BH BS CY DZ GB GE GH IQ IS JM JO KE KG KZ LB LK MA MD MT MU NP OM PK RS TJ TM TN TT TZ UZ AE EG KW QA SA ZA BE IE LU CA AR'.split(
+                ' ',
+            );
+        const esCountries = 'BO DO HN NI PA PY SV UY VE'.split(' ');
+        const originalEnRegions = 'AE AU BE CA EG GR HK ID IE IL IN KW LU MY NG NZ PH QA SA SG TH VN ZA'.split(' ');
+        const originalEsRegions = 'AR CL CO CR EC GT MX PE PR'.split(' ');
+
+        surfaces.forEach((surface) => {
+            describe(surface, function () {
+                it('registers every en_* ticket locale under en_US', function () {
+                    const codes = getSurfaceLocales(surface).map(getLocaleCode);
+                    enCountries.forEach((country) => {
+                        expect(codes, `en_${country}`).to.include(`en_${country}`);
+                        expect(getDefaultLocaleCode(surface, `en_${country}`), `en_${country}`).to.equal('en_US');
+                        expect(getPlaceholdersRegionLocale(surface, 'en_US', country, 'en_US')).to.equal(`en_${country}`);
+                    });
+                });
+
+                it('registers every es_* ticket locale under es_ES', function () {
+                    const codes = getSurfaceLocales(surface).map(getLocaleCode);
+                    esCountries.forEach((country) => {
+                        expect(codes, `es_${country}`).to.include(`es_${country}`);
+                        expect(getDefaultLocaleCode(surface, `es_${country}`), `es_${country}`).to.equal('es_ES');
+                        expect(getPlaceholdersRegionLocale(surface, 'es_ES', country, 'es_ES')).to.equal(`es_${country}`);
+                    });
+                });
+
+                it('maps zh_HK to zh_TW and keeps zh_TW regions as HK only', function () {
+                    expect(getDefaultLocaleCode(surface, 'zh_HK')).to.equal('zh_TW');
+                    expect(getDefaultLocale(surface, 'zh_TW').regions).to.deep.equal(['HK']);
+                });
+
+                it('keeps the original en_US and es_ES regions', function () {
+                    expect(getDefaultLocale(surface, 'en_US').regions).to.include.members(originalEnRegions);
+                    expect(getDefaultLocale(surface, 'es_ES').regions).to.include.members(originalEsRegions);
+                });
+
+                it('has no duplicate region codes', function () {
+                    getDefaultLocales(surface).forEach((locale) => {
+                        const regions = locale.regions || [];
+                        expect(new Set(regions).size, getLocaleCode(locale)).to.equal(regions.length);
+                    });
+                });
+            });
+        });
+
+        it('knows every ticket locale', function () {
+            const codes = [...enCountries.map((c) => `en_${c}`), ...esCountries.map((c) => `es_${c}`), 'zh_HK', 'zh_MO'];
+            codes.forEach((code) => {
+                expect(isKnownLocale(code), code).to.equal(true);
+            });
+        });
+
+        it('provides Tunisia country data', function () {
+            expect(getCountryName('TN')).to.equal('Tunisia');
+            expect(getCountryFlag('TN')).to.equal('🇹🇳');
+        });
+    });
 });
