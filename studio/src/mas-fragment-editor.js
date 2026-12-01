@@ -25,11 +25,11 @@ import {
     generateLinkToUse,
     getFragmentMapping,
     getFragmentPartsToUse,
+    joinFragmentPathSegments,
     hasNonEmptyCompareChart,
     replaceLocaleInPath,
     showToast,
     createKeyedAsyncLoader,
-    MODEL_WEB_COMPONENT_MAPPING,
     describeVariationsToDelete,
 } from './utils.js';
 import { getSpectrumVersion } from './constants/icon-library.js';
@@ -2261,7 +2261,6 @@ export default class MasFragmentEditor extends LitElement {
 
     get authorPath() {
         if (!this.fragment) return nothing;
-        const modelName = MODEL_WEB_COMPONENT_MAPPING[this.fragment.model.path] || 'fragment';
 
         if (this.fragment.model.path === COLLECTION_MODEL_PATH) {
             let fragmentParts = '';
@@ -2272,12 +2271,12 @@ export default class MasFragmentEditor extends LitElement {
                 const search = Store.search.get();
                 const searchSurface = search?.path ? String(search.path).toUpperCase() : '';
                 const surface = searchSurface || surfaceFromPath;
-                fragmentParts = surface ? `${surface} / ${this.localeDefaultFragment.title}` : this.localeDefaultFragment.title;
+                fragmentParts = joinFragmentPathSegments([surface, this.localeDefaultFragment.title]);
             } else {
                 fragmentParts = getFragmentPartsToUse(this.fragment, Store.search.value.path).fragmentParts || '';
             }
             if (!fragmentParts) return nothing;
-            return html`<p id="author-path">${modelName}: ${fragmentParts}</p>`;
+            return html`<p id="author-path">${fragmentParts}</p>`;
         }
 
         const pathParts = this.fragment.path?.split('/') || [];
@@ -2294,10 +2293,16 @@ export default class MasFragmentEditor extends LitElement {
             '';
         const promotion = this.fragment.getCurrentTagTitle(TAG_PROMOTION_PREFIX) || '';
 
-        const buildPart = (part) => (part ? ` / ${part}` : '');
-        const fragmentParts = `${surface}${buildPart(variantLabel)}${buildPart(customerSegment)}${buildPart(marketSegment)}${buildPart(productCode)}${buildPart(promotion)}`;
+        const fragmentParts = joinFragmentPathSegments([
+            surface,
+            variantLabel,
+            customerSegment,
+            marketSegment,
+            productCode,
+            promotion,
+        ]);
 
-        return html`<p id="author-path">${modelName}: ${fragmentParts}</p>`;
+        return html`<p id="author-path">${fragmentParts}</p>`;
     }
 
     // Collections and projects that reference the open card or collection; other models have none.

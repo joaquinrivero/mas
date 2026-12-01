@@ -105,12 +105,11 @@ import {
 } from './promotions-repository.js';
 
 function getPromotionPickerFragmentLabel(data) {
-    const webComponentName = MODEL_WEB_COMPONENT_MAPPING[data?.model?.path];
     const fragmentPath = typeof data?.path === 'string' ? data.path : data?.get?.()?.path;
     const pathSurface = extractSurfaceFromPath(fragmentPath);
     const searchSnapshot = Store.search.get();
     const { fragmentParts } = getFragmentPartsToUse(data, pathSurface ?? searchSnapshot.path);
-    return `${webComponentName}: ${fragmentParts}`;
+    return fragmentParts;
 }
 
 const EMPTY_PRODUCT_FILTER = Object.freeze([]);
