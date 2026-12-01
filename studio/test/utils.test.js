@@ -27,6 +27,7 @@ import {
     CARD_MODEL_PATH,
     COLLECTION_MODEL_PATH,
     COMPARE_CHART_FIELD,
+    MAS_PRODUCT_CODE_PREFIX,
     TAG_MERCH_CARD,
     TAG_COMPARE_CHART,
     TAG_MERCH_CARD_COLLECTION,
@@ -796,6 +797,59 @@ describe('getFragmentPartsToUse', () => {
         const fragment = makeCard();
         const { fragmentParts } = getFragmentPartsToUse(fragment, 'accom');
         expect(fragmentParts.startsWith('ACCOM')).to.be.true;
+    });
+
+    it('omits a missing or empty surface', () => {
+        const fragment = makeCard({
+            variantCode: 'plans',
+            getTagTitle: (prefix) => ({ customer_segment: 'Individual', market_segment: 'COM' })[prefix] ?? null,
+            getCurrentTagTitle: (prefix) => (prefix === MAS_PRODUCT_CODE_PREFIX ? 'Photoshop' : null),
+        });
+        for (const surface of [undefined, '']) {
+            const { fragmentParts } = getFragmentPartsToUse(fragment, surface);
+            expect(fragmentParts).to.equal('Plans / Individual / COM / Photoshop');
+            expect(fragmentParts).to.not.include('undefined');
+            expect(fragmentParts).to.not.include(':');
+        }
+    });
+});
+
+describe('generateLinkToUse authorPath', () => {
+    function makeCard(variant, customerSegment, marketSegment, product) {
+        return {
+            id: 'frag-1',
+            title: 'Test',
+            model: { path: CARD_MODEL_PATH },
+            getField: (name) => ({ variant: { values: [variant] } })[name] ?? null,
+            getTagTitle: (prefix) => ({ customer_segment: customerSegment, market_segment: marketSegment })[prefix] ?? null,
+            getCurrentTagTitle: (prefix) => (prefix === MAS_PRODUCT_CODE_PREFIX ? product : null),
+        };
+    }
+
+    it('generates Surface-first path for new fragment', () => {
+        const acom = generateLinkToUse(makeCard('plans', 'Individual', 'COM', 'Photoshop'), 'acom', 'content');
+        expect(acom.authorPath).to.equal('ACOM / Plans / Individual / COM / Photoshop');
+        const ccd = generateLinkToUse(makeCard('mini', 'Team', 'EDU', 'Creative Cloud'), 'ccd', 'content');
+        expect(ccd.authorPath.startsWith('CCD / ')).to.be.true;
+    });
+
+    it('does not produce Content-Type-first path', () => {
+        const collection = {
+            id: 'c-1',
+            title: 'Collection',
+            model: { path: COLLECTION_MODEL_PATH },
+            getField: () => null,
+            getTagTitle: () => null,
+        };
+        const chart = {
+            ...collection,
+            getField: (name) => (name === COMPARE_CHART_FIELD ? { values: ['<mas-compare-chart></mas-compare-chart>'] } : null),
+        };
+        for (const fragment of [makeCard('plans', 'Individual', 'COM', 'Photoshop'), collection, chart]) {
+            const { authorPath } = generateLinkToUse(fragment, 'acom', 'content');
+            expect(authorPath).to.not.match(/^merch-card/);
+            expect(authorPath).to.not.include(':');
+        }
     });
 });
 
