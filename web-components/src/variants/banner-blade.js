@@ -29,9 +29,9 @@ export const BANNER_BLADE_AEM_FRAGMENT_MAPPING = {
 const BANNER_BLADE_FIELDS = [
     { slot: 'image', label: 'Image' },
     { slot: 'backgrounds', label: 'Background' },
-    { slot: 'heading-xs', label: 'Title' },
-    { slot: 'body-xs', label: 'Description' },
-    { slot: 'footer', label: 'CTAs' },
+    { slot: 'heading-xs', label: 'Sticky bar title' },
+    { slot: 'body-xs', label: 'Sticky bar description' },
+    { slot: 'footer', label: 'Sticky bar CTA' },
 ];
 
 export class BannerBlade extends VariantLayout {

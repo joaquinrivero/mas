@@ -43,12 +43,12 @@ describe('marquee variant', () => {
     it('renders a labeled row with a slot for each mapped field', async () => {
         card = await renderCard('marquee', '<h3 slot="heading-xs">Title</h3>');
         const rows = {
-            'heading-xs': 'Title',
-            'body-xs': 'Product description',
+            'heading-xs': 'Marquee title',
+            'body-xs': 'Marquee description',
             'short-description': 'Short Description',
             'callout-content': 'Callout text',
             prices: 'Product price',
-            footer: 'CTAs',
+            footer: 'Marquee CTA',
         };
         for (const [slot, label] of Object.entries(rows)) {
             const row = headlessRow(card, slot);
@@ -114,9 +114,9 @@ describe('banner-blade variant', () => {
             '<p slot="heading-xs">Title</p><div slot="body-xs">Description</div>',
         );
         const rows = {
-            'heading-xs': 'Title',
-            'body-xs': 'Description',
-            footer: 'CTAs',
+            'heading-xs': 'Sticky bar title',
+            'body-xs': 'Sticky bar description',
+            footer: 'Sticky bar CTA',
         };
         for (const [slot, label] of Object.entries(rows)) {
             const row = headlessRow(card, slot);
@@ -135,7 +135,7 @@ describe('banner-blade variant', () => {
         const row = headlessRow(card, 'heading-xs');
         expect(row).to.exist;
         expect(row.querySelector('.headless-label').textContent).to.equal(
-            'Title',
+            'Sticky bar title',
         );
         const slot = row.querySelector('slot[name="heading-xs"]');
         const [assigned] = slot.assignedElements();

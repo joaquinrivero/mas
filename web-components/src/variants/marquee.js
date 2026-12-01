@@ -28,12 +28,12 @@ export const MARQUEE_AEM_FRAGMENT_MAPPING = {
 const MARQUEE_FIELDS = [
     { slot: 'image', label: 'Image' },
     { slot: 'backgrounds', label: 'Background' },
-    { slot: 'heading-xs', label: 'Title' },
-    { slot: 'body-xs', label: 'Product description' },
+    { slot: 'heading-xs', label: 'Marquee title' },
+    { slot: 'body-xs', label: 'Marquee description' },
     { slot: 'short-description', label: 'Short Description' },
     { slot: 'callout-content', label: 'Callout text' },
     { slot: 'prices', label: 'Product price' },
-    { slot: 'footer', label: 'CTAs' },
+    { slot: 'footer', label: 'Marquee CTA' },
 ];
 
 export class Marquee extends VariantLayout {

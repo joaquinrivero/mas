@@ -181,6 +181,24 @@ const VARIANT_RTE_MARKS = {
 /** Basic format buttons allowed on FAQ's 3 answer fields (bold, italic, underline only). */
 const FAQ_ANSWER_FORMAT_MARKS = ['strong', 'em', 'underline'];
 
+/** Template-named sections for headless-family variants; labels are display-only and override mapping editorLabel. */
+const TEMPLATE_SECTIONS = {
+    [VARIANT_NAMES.MARQUEE]: {
+        title: 'Marquee',
+        fields: ['title', 'description', 'callout', 'ctas', 'backgrounds', 'image'],
+        labels: { title: 'Marquee title', description: 'Marquee description', ctas: 'Marquee CTA' },
+    },
+    [VARIANT_NAMES.FAQ]: {
+        title: 'FAQs',
+        fields: ['description', 'shortDescription', 'callout'],
+    },
+    [VARIANT_NAMES.BANNER_BLADE]: {
+        title: 'Sticky bar',
+        fields: ['title', 'description', 'ctas', 'backgrounds', 'image'],
+        labels: { title: 'Sticky bar title', description: 'Sticky bar description', ctas: 'Sticky bar CTA' },
+    },
+};
+
 class MerchCardEditor extends LitElement {
     static properties = {
         currentVariantMapping: { type: Object, attribute: false },
@@ -207,6 +225,9 @@ class MerchCardEditor extends LitElement {
         'Footer rows': ['footerRows'],
         'Custom fields': ['customFields'],
         'Callout text': ['callout'],
+        Marquee: ['title', 'description', 'callout', 'ctas', 'secureLabel', 'backgrounds', 'image'],
+        FAQs: ['description', 'shortDescription', 'callout'],
+        'Sticky bar': ['title', 'description', 'ctas', 'backgrounds', 'image'],
         'Badge and card decoration': [
             'badge',
             'trialBadge',
@@ -1011,6 +1032,7 @@ class MerchCardEditor extends LitElement {
     #shownSectionKey = null;
 
     supported(id) {
+        if (this.#templateSection?.fields.includes(id)) return false;
         return isSectionSupported(getOptionalSection(id), this.currentVariantMapping);
     }
 
@@ -1521,7 +1543,7 @@ class MerchCardEditor extends LitElement {
     #renderTitleField(form) {
         return html`
             <sp-field-group class="toggle" id="title">
-                <sp-field-label for="card-title">Card title</sp-field-label>
+                <sp-field-label for="card-title">${this.#fieldLabel('title', 'Card title')}</sp-field-label>
                 <rte-field
                     id="card-title"
                     inline
@@ -1536,6 +1558,257 @@ class MerchCardEditor extends LitElement {
                 ${this.renderFieldStatusIndicator('cardTitle')}
             </sp-field-group>
         `;
+    }
+
+    get #templateSection() {
+        return TEMPLATE_SECTIONS[normalizeVariantName(this.getEffectiveFieldValue('variant'))];
+    }
+
+    #fieldLabel(id, fallback) {
+        return this.#templateSection?.labels?.[id] ?? this.currentVariantMapping?.[id]?.editorLabel ?? fallback;
+    }
+
+    #renderShortDescriptionField(form, variantValue) {
+        return html`
+            <sp-field-group class="toggle" id="shortDescription">
+                <sp-field-label for="shortDescription">
+                    ${this.#fieldLabel('shortDescription', 'Pricing subtext')}
+                </sp-field-label>
+                <rte-field
+                    id="shortDescription"
+                    ?styling=${variantValue !== VARIANT_NAMES.FAQ}
+                    link
+                    upt-link
+                    list
+                    ?mnemonic=${variantValue !== VARIANT_NAMES.FAQ}
+                    ?icon=${variantValue !== VARIANT_NAMES.FAQ}
+                    .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
+                    data-field="shortDescription"
+                    data-field-state="${this.getFieldState('shortDescription')}"
+                    .osi=${form.osi.values[0]}
+                    .value=${form.shortDescription?.values[0] || ''}
+                    default-link-style="secondary-link"
+                    @change="${this.#handleFragmentUpdate}"
+                ></rte-field>
+                ${this.renderFieldStatusIndicator('shortDescription')}
+            </sp-field-group>
+        `;
+    }
+
+    #renderDescriptionField(form, variantValue) {
+        return html`
+            <sp-field-group class="toggle" id="description">
+                <sp-field-label for="description"> ${this.#fieldLabel('description', 'Product description')} </sp-field-label>
+                <rte-field
+                    id="description"
+                    ?styling=${variantValue !== VARIANT_NAMES.FAQ}
+                    ?countdown=${supportsCountdown(normalizeVariantName(variantValue))}
+                    link
+                    upt-link
+                    list
+                    ?mnemonic=${variantValue !== VARIANT_NAMES.FAQ}
+                    ?divider=${variantValue !== VARIANT_NAMES.FAQ}
+                    .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
+                    .marks=${VARIANT_RTE_MARKS[this.fragment.variant]?.description?.marks}
+                    data-field="description"
+                    data-field-state="${this.getFieldState('description')}"
+                    .osi=${form.osi.values[0]}
+                    .value=${form.description.values[0] || ''}
+                    default-link-style="secondary-link"
+                    @change="${this.#handleFragmentUpdate}"
+                ></rte-field>
+                ${this.renderFieldStatusIndicator('description')}
+            </sp-field-group>
+        `;
+    }
+
+    #renderCtaFields(form, variantValue) {
+        return html`
+            <sp-field-group class="toggle" id="ctas">
+                <sp-field-label for="ctas">${this.#fieldLabel('ctas', 'Primary CTA')}</sp-field-label>
+                <rte-field
+                    id="ctas"
+                    link
+                    divider="${this.fragment.variant === 'product' ? '' : nothing}"
+                    .formatMarks=${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue) ? [] : undefined}
+                    data-field="ctas"
+                    data-field-state="${this.getFieldState('ctas')}"
+                    .osi=${form.osi.values[0]}
+                    .value=${form.ctas.values[0] || ''}
+                    ?is-variation=${this.effectiveIsVariation}
+                    .parentCtas=${this.parentCtas}
+                    ?is-headless-cta=${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue)}
+                    default-link-style="${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue)
+                        ? 'secondary-link'
+                        : 'primary-outline'}"
+                    @change="${this.#handleFragmentUpdate}"
+                ></rte-field>
+                ${this.renderFieldStatusIndicator('ctas')} ${this.renderCtaKeyWarning()} ${this.renderCtaModificationWarning()}
+            </sp-field-group>
+            <sp-field-group id="secureLabel" class="toggle">
+                <secure-text-field
+                    class="settings-toggle-field"
+                    id="secure-text-field"
+                    label="Secure transaction"
+                    data-field="showSecureLabel"
+                    data-field-state="${this.isSettingVisuallyOverridden('showSecureLabel') ? 'overridden' : 'default'}"
+                    .indicatorTemplate=${this.renderSettingOverrideIndicator('showSecureLabel')}
+                    value="${this.getEffectiveSettingValue('showSecureLabel')}"
+                    @input="${this.#handleFragmentUpdate}"
+                ></secure-text-field>
+            </sp-field-group>
+        `;
+    }
+
+    #renderCalloutField(form, variantValue) {
+        return html`
+            <sp-field-group class="toggle" id="callout">
+                <sp-field-label for="callout"> ${this.#fieldLabel('callout', 'Callout text')} </sp-field-label>
+                <rte-field
+                    id="callout"
+                    link
+                    ?icon=${variantValue !== VARIANT_NAMES.FAQ}
+                    ?list=${variantValue === VARIANT_NAMES.FAQ}
+                    ?upt-link=${variantValue === VARIANT_NAMES.FAQ}
+                    .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
+                    data-field="callout"
+                    data-field-state="${this.getFieldState('callout')}"
+                    .osi=${form.osi.values[0]}
+                    .value=${form.callout?.values[0] || ''}
+                    default-link-style="secondary-link"
+                    @change="${this.#handleFragmentUpdate}"
+                    ?readonly=${this.disabled}
+                ></rte-field>
+                ${this.renderFieldStatusIndicator('callout')}
+            </sp-field-group>
+        `;
+    }
+
+    #renderBackgroundsField(backgroundsUrls) {
+        return html`
+            ${this.currentVariantMapping?.backgrounds
+                ? html`
+                      <sp-field-group class="toggle" id="backgrounds">
+                          <sp-field-label for="background-desktop">Background Desktop</sp-field-label>
+                          <sp-textfield
+                              placeholder="Enter an *.aem.page background desktop URL"
+                              id="background-desktop"
+                              data-field="backgrounds"
+                              data-field-state="${this.#getBackgroundBreakpointState('desktop')}"
+                              ?invalid="${this.backgroundsUrlInvalid.desktop || this.backgroundsDimensionsInvalid.desktop}"
+                              value="${backgroundsUrls.desktop}"
+                              @change="${(e) => this.#handleBackgroundsPartUpdate('desktop', e)}"
+                          >
+                              ${this.backgroundsUrlInvalid.desktop
+                                  ? html`<sp-help-text slot="negative-help-text"
+                                        >Enter a valid *.aem.page background desktop URL.</sp-help-text
+                                    >`
+                                  : this.backgroundsDimensionsInvalid.desktop
+                                    ? html`<sp-help-text slot="negative-help-text"
+                                          >The background image dimensions could not be resolved.</sp-help-text
+                                      >`
+                                    : nothing}
+                          </sp-textfield>
+                          ${this.#renderBackgroundStatusIndicator('desktop')}
+
+                          <sp-field-label for="background-tablet">Background Tablet</sp-field-label>
+                          <sp-textfield
+                              placeholder="Enter an *.aem.page background tablet URL"
+                              id="background-tablet"
+                              data-field="backgrounds"
+                              data-field-state="${this.#getBackgroundBreakpointState('tablet')}"
+                              ?invalid="${this.backgroundsUrlInvalid.tablet || this.backgroundsDimensionsInvalid.tablet}"
+                              value="${backgroundsUrls.tablet}"
+                              @change="${(e) => this.#handleBackgroundsPartUpdate('tablet', e)}"
+                          >
+                              ${this.backgroundsUrlInvalid.tablet
+                                  ? html`<sp-help-text slot="negative-help-text"
+                                        >Enter a valid *.aem.page background tablet URL.</sp-help-text
+                                    >`
+                                  : this.backgroundsDimensionsInvalid.tablet
+                                    ? html`<sp-help-text slot="negative-help-text"
+                                          >The background image dimensions could not be resolved.</sp-help-text
+                                      >`
+                                    : nothing}
+                          </sp-textfield>
+                          ${this.#renderBackgroundStatusIndicator('tablet')}
+
+                          <sp-field-label for="background-mobile">Background Mobile</sp-field-label>
+                          <sp-textfield
+                              placeholder="Enter an *.aem.page background mobile URL"
+                              id="background-mobile"
+                              data-field="backgrounds"
+                              data-field-state="${this.#getBackgroundBreakpointState('mobile')}"
+                              ?invalid="${this.backgroundsUrlInvalid.mobile || this.backgroundsDimensionsInvalid.mobile}"
+                              value="${backgroundsUrls.mobile}"
+                              @change="${(e) => this.#handleBackgroundsPartUpdate('mobile', e)}"
+                          >
+                              ${this.backgroundsUrlInvalid.mobile
+                                  ? html`<sp-help-text slot="negative-help-text"
+                                        >Enter a valid *.aem.page background mobile URL.</sp-help-text
+                                    >`
+                                  : this.backgroundsDimensionsInvalid.mobile
+                                    ? html`<sp-help-text slot="negative-help-text"
+                                          >The background image dimensions could not be resolved.</sp-help-text
+                                      >`
+                                    : nothing}
+                          </sp-textfield>
+                          ${this.#renderBackgroundStatusIndicator('mobile')}
+                      </sp-field-group>
+                  `
+                : nothing}
+        `;
+    }
+
+    #renderImageField(form) {
+        return html`
+            ${this.currentVariantMapping?.image
+                ? html`
+                      <sp-field-group class="toggle" id="image">
+                          <sp-field-label for="image-url">Image</sp-field-label>
+                          <sp-textfield
+                              placeholder="Enter an *.aem.page image URL"
+                              id="image-url"
+                              data-field="image"
+                              data-field-state="${this.getFieldState('image')}"
+                              ?invalid="${this.imageUrlInvalid || this.imageDimensionsInvalid}"
+                              value="${extractImageUrl(form.image?.values?.[0] ?? '')}"
+                              @change="${this.#handleImageUpdate}"
+                          >
+                              ${this.imageUrlInvalid
+                                  ? html`<sp-help-text slot="negative-help-text"
+                                        >Enter a valid *.aem.page image URL.</sp-help-text
+                                    >`
+                                  : this.imageDimensionsInvalid
+                                    ? html`<sp-help-text slot="negative-help-text"
+                                          >The image dimensions could not be resolved.</sp-help-text
+                                      >`
+                                    : nothing}
+                          </sp-textfield>
+                          ${this.renderFieldStatusIndicator('image')}
+                      </sp-field-group>
+                  `
+                : nothing}
+        `;
+    }
+
+    #renderTemplateField(id, form, variantValue, backgroundsUrls) {
+        switch (id) {
+            case 'title':
+                return this.#renderTitleField(form);
+            case 'description':
+                return this.#renderDescriptionField(form, variantValue);
+            case 'shortDescription':
+                return this.#renderShortDescriptionField(form, variantValue);
+            case 'callout':
+                return this.#renderCalloutField(form, variantValue);
+            case 'ctas':
+                return this.#renderCtaFields(form, variantValue);
+            case 'backgrounds':
+                return this.#renderBackgroundsField(backgroundsUrls);
+            default:
+                return this.#renderImageField(form);
+        }
     }
 
     #renderPromoTextField(form) {
@@ -1928,25 +2201,29 @@ class MerchCardEditor extends LitElement {
                     </sp-field-group>
                     ${this.groupedVariationTagsTemplate} ${this.promoVariationGeoTagsTemplate}
                 </div>
-                <div class="editor-section" data-section="Card header">
-                    <div class="section-title">Card header</div>
-                    ${this.#renderTitleField(form)}
-                    <sp-field-group class="toggle" id="mnemonics">
-                        <mas-multifield
-                            id="mnemonics"
-                            button-label="Add visual"
-                            data-field-state="${this.getMnemonicsFieldState()}"
-                            .value="${this.mnemonics}"
-                            @change="${this.#updateMnemonics}"
-                            @input="${this.#updateMnemonics}"
-                        >
-                            <template>
-                                <mas-mnemonic-field></mas-mnemonic-field>
-                            </template>
-                        </mas-multifield>
-                        ${this.renderMnemonicsStatusIndicator()}
-                    </sp-field-group>
-                </div>
+                ${this.#templateSection
+                    ? nothing
+                    : html`
+                          <div class="editor-section" data-section="Card header">
+                              <div class="section-title">Card header</div>
+                              ${this.#renderTitleField(form)}
+                              <sp-field-group class="toggle" id="mnemonics">
+                                  <mas-multifield
+                                      id="mnemonics"
+                                      button-label="Add visual"
+                                      data-field-state="${this.getMnemonicsFieldState()}"
+                                      .value="${this.mnemonics}"
+                                      @change="${this.#updateMnemonics}"
+                                      @input="${this.#updateMnemonics}"
+                                  >
+                                      <template>
+                                          <mas-mnemonic-field></mas-mnemonic-field>
+                                      </template>
+                                  </mas-multifield>
+                                  ${this.renderMnemonicsStatusIndicator()}
+                              </sp-field-group>
+                          </div>
+                      `}
                 <div class="editor-section" data-section="Price and Promo">
                     <div class="section-title">Price and Promo</div>
                     <sp-field-group>
@@ -1990,28 +2267,9 @@ class MerchCardEditor extends LitElement {
                             @input="${this.#handleFragmentUpdate}"
                         ></mas-plan-type-field>
                     </sp-field-group>
-                    <sp-field-group class="toggle" id="shortDescription">
-                        <sp-field-label for="shortDescription">
-                            ${this.currentVariantMapping?.shortDescription?.editorLabel ?? 'Pricing subtext'}
-                        </sp-field-label>
-                        <rte-field
-                            id="shortDescription"
-                            ?styling=${variantValue !== VARIANT_NAMES.FAQ}
-                            link
-                            upt-link
-                            list
-                            ?mnemonic=${variantValue !== VARIANT_NAMES.FAQ}
-                            ?icon=${variantValue !== VARIANT_NAMES.FAQ}
-                            .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
-                            data-field="shortDescription"
-                            data-field-state="${this.getFieldState('shortDescription')}"
-                            .osi=${form.osi.values[0]}
-                            .value=${form.shortDescription?.values[0] || ''}
-                            default-link-style="secondary-link"
-                            @change="${this.#handleFragmentUpdate}"
-                        ></rte-field>
-                        ${this.renderFieldStatusIndicator('shortDescription')}
-                    </sp-field-group>
+                    ${this.#templateSection?.fields.includes('shortDescription')
+                        ? nothing
+                        : this.#renderShortDescriptionField(form, variantValue)}
                     <div class="two-column-grid">
                         <sp-field-group id="promoCode">
                             <sp-field-label for="promo-code">Promo code</sp-field-label>
@@ -2043,186 +2301,52 @@ class MerchCardEditor extends LitElement {
                         ${this.renderFieldStatusIndicator('perUnitLabel')}
                     </sp-field-group>
                 </div>
-                <div class="editor-section" data-section="Product description">
-                    <div class="section-title">${variantValue === VARIANT_NAMES.FAQ ? 'Answers' : 'Product description'}</div>
-                    <sp-field-group class="toggle" id="description">
-                        <sp-field-label for="description">
-                            ${this.currentVariantMapping?.description?.editorLabel ?? 'Product description'}
-                        </sp-field-label>
-                        <rte-field
-                            id="description"
-                            ?styling=${variantValue !== VARIANT_NAMES.FAQ}
-                            ?countdown=${supportsCountdown(normalizeVariantName(variantValue))}
-                            link
-                            upt-link
-                            list
-                            ?mnemonic=${variantValue !== VARIANT_NAMES.FAQ}
-                            ?divider=${variantValue !== VARIANT_NAMES.FAQ}
-                            .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
-                            .marks=${VARIANT_RTE_MARKS[this.fragment.variant]?.description?.marks}
-                            data-field="description"
-                            data-field-state="${this.getFieldState('description')}"
-                            .osi=${form.osi.values[0]}
-                            .value=${form.description.values[0] || ''}
-                            default-link-style="secondary-link"
-                            @change="${this.#handleFragmentUpdate}"
-                        ></rte-field>
-                        ${this.renderFieldStatusIndicator('description')}
-                    </sp-field-group>
-                    <sp-field-group class="toggle" id="subtitle">
-                        <sp-field-label for="card-subtitle">Subtitle</sp-field-label>
-                        <sp-textfield
-                            placeholder="Enter card subtitle"
-                            id="card-subtitle"
-                            data-field="subtitle"
-                            data-field-state="${this.getFieldState('subtitle')}"
-                            value="${form.subtitle.values[0]}"
-                            @input="${this.#handleFragmentUpdate}"
-                        ></sp-textfield>
-                        ${this.renderFieldStatusIndicator('subtitle')}
-                    </sp-field-group>
-                </div>
-                <div class="editor-section" data-section="Call to action">
-                    <div class="section-title">Call to action</div>
-                    <sp-field-group class="toggle" id="ctas">
-                        <sp-field-label for="ctas">Primary CTA</sp-field-label>
-                        <rte-field
-                            id="ctas"
-                            link
-                            divider="${this.fragment.variant === 'product' ? '' : nothing}"
-                            .formatMarks=${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue) ? [] : undefined}
-                            data-field="ctas"
-                            data-field-state="${this.getFieldState('ctas')}"
-                            .osi=${form.osi.values[0]}
-                            .value=${form.ctas.values[0] || ''}
-                            ?is-variation=${this.effectiveIsVariation}
-                            .parentCtas=${this.parentCtas}
-                            ?is-headless-cta=${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue)}
-                            default-link-style="${HEADLESS_STYLE_CTA_VARIANTS.includes(variantValue)
-                                ? 'secondary-link'
-                                : 'primary-outline'}"
-                            @change="${this.#handleFragmentUpdate}"
-                        ></rte-field>
-                        ${this.renderFieldStatusIndicator('ctas')} ${this.renderCtaKeyWarning()}
-                        ${this.renderCtaModificationWarning()}
-                    </sp-field-group>
-                    <sp-field-group id="secureLabel" class="toggle">
-                        <secure-text-field
-                            class="settings-toggle-field"
-                            id="secure-text-field"
-                            label="Secure transaction"
-                            data-field="showSecureLabel"
-                            data-field-state="${this.isSettingVisuallyOverridden('showSecureLabel') ? 'overridden' : 'default'}"
-                            .indicatorTemplate=${this.renderSettingOverrideIndicator('showSecureLabel')}
-                            value="${this.getEffectiveSettingValue('showSecureLabel')}"
-                            @input="${this.#handleFragmentUpdate}"
-                        ></secure-text-field>
-                    </sp-field-group>
-                </div>
-                <div class="editor-section" data-section="Visuals">
-                    <div class="section-title">Visuals</div>
-                    ${this.currentVariantMapping?.backgrounds
-                        ? html`
-                              <sp-field-group class="toggle" id="backgrounds">
-                                  <sp-field-label for="background-desktop">Background Desktop</sp-field-label>
+                ${this.#templateSection
+                    ? html`
+                          <div class="editor-section" data-section="${this.#templateSection.title}">
+                              <div class="section-title">${this.#templateSection.title}</div>
+                              ${this.#templateSection.fields.map((id) =>
+                                  this.#renderTemplateField(id, form, variantValue, backgroundsUrls),
+                              )}
+                          </div>
+                      `
+                    : nothing}
+                ${this.#templateSection
+                    ? nothing
+                    : html`
+                          <div class="editor-section" data-section="Product description">
+                              <div class="section-title">Product description</div>
+                              ${this.#renderDescriptionField(form, variantValue)}
+                              <sp-field-group class="toggle" id="subtitle">
+                                  <sp-field-label for="card-subtitle">Subtitle</sp-field-label>
                                   <sp-textfield
-                                      placeholder="Enter an *.aem.page background desktop URL"
-                                      id="background-desktop"
-                                      data-field="backgrounds"
-                                      data-field-state="${this.#getBackgroundBreakpointState('desktop')}"
-                                      ?invalid="${this.backgroundsUrlInvalid.desktop ||
-                                      this.backgroundsDimensionsInvalid.desktop}"
-                                      value="${backgroundsUrls.desktop}"
-                                      @change="${(e) => this.#handleBackgroundsPartUpdate('desktop', e)}"
-                                  >
-                                      ${this.backgroundsUrlInvalid.desktop
-                                          ? html`<sp-help-text slot="negative-help-text"
-                                                >Enter a valid *.aem.page background desktop URL.</sp-help-text
-                                            >`
-                                          : this.backgroundsDimensionsInvalid.desktop
-                                            ? html`<sp-help-text slot="negative-help-text"
-                                                  >The background image dimensions could not be resolved.</sp-help-text
-                                              >`
-                                            : nothing}
-                                  </sp-textfield>
-                                  ${this.#renderBackgroundStatusIndicator('desktop')}
-
-                                  <sp-field-label for="background-tablet">Background Tablet</sp-field-label>
-                                  <sp-textfield
-                                      placeholder="Enter an *.aem.page background tablet URL"
-                                      id="background-tablet"
-                                      data-field="backgrounds"
-                                      data-field-state="${this.#getBackgroundBreakpointState('tablet')}"
-                                      ?invalid="${this.backgroundsUrlInvalid.tablet ||
-                                      this.backgroundsDimensionsInvalid.tablet}"
-                                      value="${backgroundsUrls.tablet}"
-                                      @change="${(e) => this.#handleBackgroundsPartUpdate('tablet', e)}"
-                                  >
-                                      ${this.backgroundsUrlInvalid.tablet
-                                          ? html`<sp-help-text slot="negative-help-text"
-                                                >Enter a valid *.aem.page background tablet URL.</sp-help-text
-                                            >`
-                                          : this.backgroundsDimensionsInvalid.tablet
-                                            ? html`<sp-help-text slot="negative-help-text"
-                                                  >The background image dimensions could not be resolved.</sp-help-text
-                                              >`
-                                            : nothing}
-                                  </sp-textfield>
-                                  ${this.#renderBackgroundStatusIndicator('tablet')}
-
-                                  <sp-field-label for="background-mobile">Background Mobile</sp-field-label>
-                                  <sp-textfield
-                                      placeholder="Enter an *.aem.page background mobile URL"
-                                      id="background-mobile"
-                                      data-field="backgrounds"
-                                      data-field-state="${this.#getBackgroundBreakpointState('mobile')}"
-                                      ?invalid="${this.backgroundsUrlInvalid.mobile ||
-                                      this.backgroundsDimensionsInvalid.mobile}"
-                                      value="${backgroundsUrls.mobile}"
-                                      @change="${(e) => this.#handleBackgroundsPartUpdate('mobile', e)}"
-                                  >
-                                      ${this.backgroundsUrlInvalid.mobile
-                                          ? html`<sp-help-text slot="negative-help-text"
-                                                >Enter a valid *.aem.page background mobile URL.</sp-help-text
-                                            >`
-                                          : this.backgroundsDimensionsInvalid.mobile
-                                            ? html`<sp-help-text slot="negative-help-text"
-                                                  >The background image dimensions could not be resolved.</sp-help-text
-                                              >`
-                                            : nothing}
-                                  </sp-textfield>
-                                  ${this.#renderBackgroundStatusIndicator('mobile')}
+                                      placeholder="Enter card subtitle"
+                                      id="card-subtitle"
+                                      data-field="subtitle"
+                                      data-field-state="${this.getFieldState('subtitle')}"
+                                      value="${form.subtitle.values[0]}"
+                                      @input="${this.#handleFragmentUpdate}"
+                                  ></sp-textfield>
+                                  ${this.renderFieldStatusIndicator('subtitle')}
                               </sp-field-group>
-                          `
-                        : nothing}
-                    ${this.currentVariantMapping?.image
-                        ? html`
-                              <sp-field-group class="toggle" id="image">
-                                  <sp-field-label for="image-url">Image</sp-field-label>
-                                  <sp-textfield
-                                      placeholder="Enter an *.aem.page image URL"
-                                      id="image-url"
-                                      data-field="image"
-                                      data-field-state="${this.getFieldState('image')}"
-                                      ?invalid="${this.imageUrlInvalid || this.imageDimensionsInvalid}"
-                                      value="${extractImageUrl(form.image?.values?.[0] ?? '')}"
-                                      @change="${this.#handleImageUpdate}"
-                                  >
-                                      ${this.imageUrlInvalid
-                                          ? html`<sp-help-text slot="negative-help-text"
-                                                >Enter a valid *.aem.page image URL.</sp-help-text
-                                            >`
-                                          : this.imageDimensionsInvalid
-                                            ? html`<sp-help-text slot="negative-help-text"
-                                                  >The image dimensions could not be resolved.</sp-help-text
-                                              >`
-                                            : nothing}
-                                  </sp-textfield>
-                                  ${this.renderFieldStatusIndicator('image')}
-                              </sp-field-group>
-                          `
-                        : nothing}
-                </div>
+                          </div>
+                      `}
+                ${this.#templateSection
+                    ? nothing
+                    : html`
+                          <div class="editor-section" data-section="Call to action">
+                              <div class="section-title">Call to action</div>
+                              ${this.#renderCtaFields(form, variantValue)}
+                          </div>
+                      `}
+                ${this.#templateSection
+                    ? nothing
+                    : html`
+                          <div class="editor-section" data-section="Visuals">
+                              <div class="section-title">Visuals</div>
+                              ${this.#renderBackgroundsField(backgroundsUrls)} ${this.#renderImageField(form)}
+                          </div>
+                      `}
                 <div class="editor-section" data-section="Footer rows">
                     <sp-field-group class="toggle" id="footerRows">
                         <div class="section-title">Footer rows</div>
@@ -2262,28 +2386,7 @@ class MerchCardEditor extends LitElement {
                 ${this.shown('callout')
                     ? html`
                           <div class="editor-section" data-section="Callout text">
-                              ${this.#sectionHeaderTemplate('callout')}
-                              <sp-field-group class="toggle" id="callout">
-                                  <sp-field-label for="callout">
-                                      ${this.currentVariantMapping?.callout?.editorLabel ?? 'Callout text'}
-                                  </sp-field-label>
-                                  <rte-field
-                                      id="callout"
-                                      link
-                                      ?icon=${variantValue !== VARIANT_NAMES.FAQ}
-                                      ?list=${variantValue === VARIANT_NAMES.FAQ}
-                                      ?upt-link=${variantValue === VARIANT_NAMES.FAQ}
-                                      .formatMarks=${variantValue === VARIANT_NAMES.FAQ ? FAQ_ANSWER_FORMAT_MARKS : undefined}
-                                      data-field="callout"
-                                      data-field-state="${this.getFieldState('callout')}"
-                                      .osi=${form.osi.values[0]}
-                                      .value=${form.callout?.values[0] || ''}
-                                      default-link-style="secondary-link"
-                                      @change="${this.#handleFragmentUpdate}"
-                                      ?readonly=${this.disabled}
-                                  ></rte-field>
-                                  ${this.renderFieldStatusIndicator('callout')}
-                              </sp-field-group>
+                              ${this.#sectionHeaderTemplate('callout')} ${this.#renderCalloutField(form, variantValue)}
                           </div>
                       `
                     : nothing}

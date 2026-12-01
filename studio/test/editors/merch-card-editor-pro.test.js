@@ -352,3 +352,89 @@ describe('merch-card-editor pro edu whats-included label field', () => {
         expect(field.value).to.not.contain('data-wcs-osi');
     });
 });
+
+describe('merch-card-editor headless-family template sections', () => {
+    async function renderEditor(variant) {
+        const emptyFields = [
+            'cardName',
+            'osi',
+            'cardTitle',
+            'subtitle',
+            'size',
+            'description',
+            'shortDescription',
+            'callout',
+            'prices',
+            'ctas',
+            'image',
+            'backgrounds',
+            'backgroundImage',
+            'backgroundImageAltText',
+            'backgroundColor',
+        ];
+        const fragment = new Fragment({
+            model: { path: '/conf/mas/settings/dam/cfm/models/card' },
+            fields: [{ name: 'variant', values: [variant] }, ...emptyFields.map((name) => ({ name, values: [] }))],
+            tags: [],
+            title: '',
+            description: '',
+        });
+        const MerchCardEditor = customElements.get('merch-card-editor');
+        const editor = new MerchCardEditor();
+        editor.fragmentStore = generateFragmentStore(fragment);
+        document.body.append(editor);
+        await editor.updateComplete;
+        editor.fieldsReady = true;
+        await editor.updateComplete;
+        return editor;
+    }
+
+    const sectionNames = (editor) => [...editor.querySelectorAll('.editor-section')].map((s) => s.dataset.section);
+    const section = (editor, name) => editor.querySelector(`.editor-section[data-section="${name}"]`);
+    const label = (root, id) => root.querySelector(`sp-field-group#${id} sp-field-label`).textContent.trim();
+
+    afterEach(() => {
+        document.querySelectorAll('merch-card-editor').forEach((editor) => editor.remove());
+    });
+
+    it('groups marquee fields under a Marquee section with template labels', async () => {
+        const editor = await renderEditor(VARIANT_NAMES.MARQUEE);
+        const names = sectionNames(editor);
+        const order = ['Card framework', 'Meta data', 'Price and Promo', 'Marquee'].map((name) => names.indexOf(name));
+        expect(order.every((i) => i >= 0)).to.be.true;
+        expect(order).to.deep.equal([...order].sort((a, b) => a - b));
+        for (const name of ['Card header', 'Product description', 'Call to action', 'Visuals', 'Callout text']) {
+            expect(names).to.not.include(name);
+        }
+        const marquee = section(editor, 'Marquee');
+        expect(label(marquee, 'title')).to.equal('Marquee title');
+        expect(label(marquee, 'description')).to.equal('Marquee description');
+        expect(label(marquee, 'ctas')).to.equal('Marquee CTA');
+        expect(marquee.querySelector('sp-field-group#callout')).to.exist;
+    });
+
+    it('groups faq answers under a FAQs section', async () => {
+        const editor = await renderEditor(VARIANT_NAMES.FAQ);
+        const faqs = section(editor, 'FAQs');
+        for (const id of ['description', 'shortDescription', 'callout']) {
+            expect(faqs.querySelector(`sp-field-group#${id}`), id).to.exist;
+        }
+        expect(section(editor, 'Price and Promo').querySelector('sp-field-group#shortDescription')).to.not.exist;
+    });
+
+    it('groups banner-blade fields under a Sticky bar section', async () => {
+        const editor = await renderEditor(VARIANT_NAMES.BANNER_BLADE);
+        const sticky = section(editor, 'Sticky bar');
+        for (const id of ['title', 'description', 'ctas']) {
+            expect(sticky.querySelector(`sp-field-group#${id}`), id).to.exist;
+        }
+    });
+
+    for (const variant of [VARIANT_NAMES.HEADLESS, VARIANT_NAMES.PLANS]) {
+        it(`keeps the generic sections for ${variant}`, async () => {
+            const names = sectionNames(await renderEditor(variant));
+            for (const name of ['Marquee', 'FAQs', 'Sticky bar']) expect(names).to.not.include(name);
+            for (const name of ['Card header', 'Product description', 'Call to action']) expect(names).to.include(name);
+        });
+    }
+});
