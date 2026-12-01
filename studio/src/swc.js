@@ -163,6 +163,23 @@ import '@spectrum-web-components/tabs/sp-tabs.js';
 import '@spectrum-web-components/tags/sp-tag.js';
 import '@spectrum-web-components/tags/sp-tags.js';
 import '@spectrum-web-components/textfield/sp-textfield.js';
+
+// Reaches into Spectrum internals: sp-textfield exposes no part for its input, so this adds a
+// stylesheet targeting the internal `.input` class and the `focused`/`invalid`/`disabled` host
+// attributes. Recheck it on every Spectrum upgrade.
+const SpTextfield = customElements.get('sp-textfield');
+const placeholderSheet = new CSSStyleSheet();
+placeholderSheet.replaceSync(
+    ':host(:not([focused]):not([invalid]):not([disabled])) .input::placeholder { color: var(--spectrum-gray-600); }',
+);
+const createTextfieldRenderRoot = SpTextfield.prototype.createRenderRoot;
+SpTextfield.prototype.createRenderRoot = function () {
+    const root = createTextfieldRenderRoot.call(this);
+    if (this.constructor === SpTextfield) {
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, placeholderSheet];
+    }
+    return root;
+};
 import '@spectrum-web-components/theme/sp-theme.js';
 import '@spectrum-web-components/theme/spectrum-two/scale-large-core-tokens.js';
 import '@spectrum-web-components/theme/spectrum-two/scale-medium-core-tokens.js';
