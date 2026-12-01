@@ -1140,7 +1140,7 @@ export class MasRepository extends LitElement {
                 let studioPath;
                 if (this.page.value === PAGE_NAMES.PROMOTIONS_EDITOR) {
                     const surface = (extractSurfaceFromPath(fragment.path) ?? this.search.value.path)?.toUpperCase();
-                    studioPath = `merch-card-collection: ${surface} / ${fragment.title || ''}`;
+                    studioPath = `${surface} / ${fragment.title || ''}`;
                 } else {
                     studioPath = getFragmentName(fragment);
                 }

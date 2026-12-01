@@ -71,7 +71,7 @@ describe('translation-utils', () => {
                 tags: [],
             });
             const name = getFragmentName(fragment);
-            expect(name).to.match(/^merch-card: ACOM/);
+            expect(name).to.match(/^ACOM/);
             expect(name).to.include('Catalog');
         });
 
@@ -84,7 +84,7 @@ describe('translation-utils', () => {
                 tags: [],
             });
             const name = getFragmentName(fragment);
-            expect(name).to.equal('merch-card-collection: ACOM / My Collection');
+            expect(name).to.equal('ACOM / My Collection');
         });
 
         it('includes the promotion title when a promotion tag is present', () => {
@@ -104,7 +104,7 @@ describe('translation-utils', () => {
             expect(name).to.include('Holiday Sale');
         });
 
-        it('returns format with undefined web component name when model path is unknown', () => {
+        it('returns an empty label when model path is unknown', () => {
             const fragment = new Fragment({
                 path: '/content/dam/mas/acom/test',
                 model: { path: '/unknown/model/path' },
@@ -113,7 +113,7 @@ describe('translation-utils', () => {
                 tags: [],
             });
             const name = getFragmentName(fragment);
-            expect(name).to.include('undefined:');
+            expect(name).to.equal('');
         });
 
         it('handles null data gracefully', () => {

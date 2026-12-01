@@ -1323,7 +1323,7 @@
 
                         it('renders authorPath', async () => {
                             const authorPath = el.authorPath;
-                            expect(authorPath.values[0]).to.contain('merch-card');
+                            expect(authorPath.values[0]).to.not.contain('merch-card');
                         });
 
                         it('renders fragmentEditor', async () => {
