@@ -23,6 +23,59 @@ import {
 } from '../../src/fragment/locales.js';
 
 describe('locales', function () {
+    describe('Geo expansion CCD & Adobe Home markets', function () {
+        const markets = [
+            [
+                'en',
+                'US',
+                'AE BH DZ EG IQ JO KW LB MA OM QA SA TN GH KE ZA TZ NP PK LK BD AM AZ AR BB BE BS CA CY GB GE IE IS JM KG KZ LU MD MT MU RS TJ TM TT UZ'.split(
+                    ' ',
+                ),
+            ],
+            ['es', 'ES', 'BO DO HN NI PA PY SV UY VE'.split(' ')],
+            ['zh', 'TW', ['HK', 'MO']],
+        ];
+
+        for (const surface of ['ccd', 'adobe-home']) {
+            describe(surface, function () {
+                for (const [lang, defaultCountry, countries] of markets) {
+                    const defaultLocale = `${lang}_${defaultCountry}`;
+                    for (const country of countries) {
+                        const locale = `${lang}_${country}`;
+
+                        it(`registers ${locale} in the ${defaultLocale} family`, function () {
+                            expect(getSurfaceLocales(surface).map(getLocaleCode)).to.include(locale);
+                            expect(getDefaultLocaleCode(surface, locale)).to.equal(defaultLocale);
+                            expect(isKnownLocale(locale)).to.be.true;
+                        });
+
+                        it(`uses ${country} for commerce on ${defaultLocale}`, function () {
+                            expect(resolveCommerceCountries(surface, defaultLocale, country)).to.deep.equal({
+                                country,
+                                wcsCountry: country,
+                            });
+                        });
+                    }
+                }
+
+                it('does not register a fictional locale', function () {
+                    expect(isKnownLocale('en_XX')).to.be.false;
+                    expect(getSurfaceLocales(surface).map(getLocaleCode)).to.not.include('en_XX');
+                });
+            });
+        }
+
+        it('keeps the number of default locales per surface', function () {
+            expect(getDefaultLocales('ccd')).to.have.length(25);
+            expect(getDefaultLocales('adobe-home')).to.have.length(24);
+        });
+
+        it('names Tunisia', function () {
+            expect(getCountryName('TN')).to.equal('Tunisia');
+            expect(getCountryFlag('TN')).to.equal('\u{1F1F9}\u{1F1F3}');
+        });
+    });
+
     describe('Lingo Phase 5 ACOM markets', function () {
         const markets = [
             ['ar', 'SA', ['DZ', 'BH', 'IQ', 'JO', 'LB', 'MA', 'OM']],
@@ -445,13 +498,13 @@ describe('locales', function () {
             }
         });
 
-        it('should add only HK (not MO) to zh_TW regions on ccd and adobe-home', function () {
+        it('should list HK and MO in zh_TW regions on ccd and adobe-home', function () {
             for (const surface of ['ccd', 'adobe-home']) {
-                expect(getDefaultLocale(surface, 'zh_TW').regions, surface).to.deep.equal(['HK']);
+                expect(getDefaultLocale(surface, 'zh_TW').regions, surface).to.deep.equal(['HK', 'MO']);
                 const regionsOnly = getRegionLocales(surface, 'zh_TW', false).map((l) => getLocaleCode(l));
-                expect(regionsOnly, surface).to.deep.equal(['zh_HK']);
+                expect(regionsOnly, surface).to.deep.equal(['zh_HK', 'zh_MO']);
                 const withDefault = getRegionLocales(surface, 'zh_TW', true).map((l) => getLocaleCode(l));
-                expect(withDefault, surface).to.deep.equal(['zh_HK', 'zh_TW']);
+                expect(withDefault, surface).to.deep.equal(['zh_HK', 'zh_MO', 'zh_TW']);
             }
         });
 
@@ -460,7 +513,7 @@ describe('locales', function () {
                 expect(getDefaultLocaleCode(surface, 'zh_HK'), surface).to.not.equal('zh_CN');
                 expect(getDefaultLocaleCode(surface, 'zh_TW'), surface).to.equal('zh_TW');
                 expect(getDefaultLocaleCode(surface, 'zh_CN'), surface).to.equal('zh_CN');
-                expect(getDefaultLocaleCode(surface, 'zh_MO'), surface).to.equal('zh_CN');
+                expect(getDefaultLocaleCode(surface, 'zh_MO'), surface).to.equal('zh_TW');
             }
         });
 
